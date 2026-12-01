@@ -145,6 +145,65 @@ test('punctuation commits the pending word and remains unchanged', () => {
   assert.equal(harness.view.state.doc.textContent, 'আমি,')
 })
 
+test('period stays unchanged in English mode', () => {
+  const harness = createHarness({ bengali: false })
+
+  for (const letter of 'Hello.') typeText(harness, letter)
+
+  assert.equal(harness.view.state.doc.textContent, 'Hello.')
+})
+
+test('period after a pending Bengali word becomes Avro dari', () => {
+  const harness = createHarness()
+
+  for (const letter of 'ami') typeText(harness, letter)
+  typeText(harness, '.')
+
+  assert.equal(harness.view.state.doc.textContent, 'আমি।')
+})
+
+test('decimal numbers keep the ASCII period in Bengali mode', () => {
+  const harness = createHarness()
+
+  for (const letter of '12.5') typeText(harness, letter)
+  typeText(harness, ' ')
+
+  assert.equal(harness.view.state.doc.textContent, '12.5 ')
+})
+
+test('a period inserted between existing digits remains a decimal point', () => {
+  const harness = createHarness({ text: '125' })
+
+  moveCursor(harness.view, 3)
+  typeText(harness, '.')
+
+  assert.equal(harness.view.state.doc.textContent, '12.5')
+})
+
+test('Avro ellipsis is preserved when typed as a punctuation sequence', () => {
+  const harness = createHarness()
+
+  for (const letter of 'ami') typeText(harness, letter)
+  typeText(harness, '...')
+
+  assert.equal(harness.view.state.doc.textContent, 'আমি...')
+})
+
+test('three separate period key presses preserve an Avro ellipsis', () => {
+  const harness = createHarness()
+
+  for (const letter of 'ami') typeText(harness, letter)
+  typeText(harness, '.')
+  typeText(harness, '.')
+  typeText(harness, '.')
+
+  assert.equal(harness.view.state.doc.textContent, 'আমি...')
+  assert.equal(undo(harness.view.state, harness.view.dispatch.bind(harness.view)), true)
+  assert.equal(harness.view.state.doc.textContent, 'ami')
+  assert.equal(redo(harness.view.state, harness.view.dispatch.bind(harness.view)), true)
+  assert.equal(harness.view.state.doc.textContent, 'আমি...')
+})
+
 test('Ctrl + Space toggles mode once and prevents the browser default', () => {
   const harness = createHarness({ bengali: false })
   const result = pressCtrlSpace(harness)
@@ -206,6 +265,14 @@ test('loaded document text is not converted unless typed in Bengali mode', () =>
   assert.equal(harness.view.state.doc.textContent, 'ami ')
 })
 
+test('existing Bengali text is not transliterated when adding punctuation', () => {
+  const harness = createHarness({ text: 'বাংলা লেখা' })
+
+  typeText(harness, '.')
+
+  assert.equal(harness.view.state.doc.textContent, 'বাংলা লেখা।')
+})
+
 test('undo restores the Latin buffer and redo restores the conversion', () => {
   const harness = createHarness()
 
@@ -216,6 +283,19 @@ test('undo restores the Latin buffer and redo restores the conversion', () => {
   assert.equal(harness.view.state.doc.textContent, 'ami')
   assert.equal(redo(harness.view.state, harness.view.dispatch.bind(harness.view)), true)
   assert.equal(harness.view.state.doc.textContent, 'আমি ')
+})
+
+test('period conversion participates in undo and redo', () => {
+  const harness = createHarness()
+
+  for (const letter of 'ami') typeText(harness, letter)
+  typeText(harness, '.')
+
+  assert.equal(harness.view.state.doc.textContent, 'আমি।')
+  assert.equal(undo(harness.view.state, harness.view.dispatch.bind(harness.view)), true)
+  assert.equal(harness.view.state.doc.textContent, 'ami')
+  assert.equal(redo(harness.view.state, harness.view.dispatch.bind(harness.view)), true)
+  assert.equal(harness.view.state.doc.textContent, 'আমি।')
 })
 
 test('replacing a document clears the old pending buffer', () => {

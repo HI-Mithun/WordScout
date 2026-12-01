@@ -10,6 +10,8 @@ export interface PendingLatinInput {
   from: number
   to: number
   text: string
+  rendered?: string
+  dots?: number
 }
 
 export const bengaliInputKey: PluginKey<PendingLatinInput | null>

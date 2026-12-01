@@ -20,6 +20,7 @@ import Editor, {
 } from './components/Editor'
 
 import VocabularyPanel from './components/VocabularyPanel'
+import WelcomeDialog from './components/WelcomeDialog'
 
 import {
   analyzeText,
@@ -541,6 +542,7 @@ if (storageError) {
 
   return (
     <div className="flex h-screen flex-col bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+      <WelcomeDialog />
       {sidebarOpen && (
         <DocumentSidebar
           documents={documents}

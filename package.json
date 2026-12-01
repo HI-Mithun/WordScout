@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "test": "node --test tests/avro.test.js tests/bengaliInput.test.js",
+    "test": "node --test tests/avro.test.js tests/bengaliInput.test.js tests/welcome.test.js",
     "preview": "vite preview"
   },
   "dependencies": {

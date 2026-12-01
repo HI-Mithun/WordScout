@@ -78,16 +78,68 @@ function insertAtSelection(view, text, pending) {
 }
 
 function commitPending(view, pending, boundary = '') {
-  const converted = convertAvroPhonetic(pending.text)
-  const replacement = converted + boundary
+  const isDecimal = /^\d+\.\d+$/u.test(pending.text)
+  const replacement = isDecimal
+    ? pending.text + (boundary.includes('.')
+      ? convertAvroPhonetic(boundary)
+      : boundary)
+    : boundary.includes('.')
+      ? convertAvroPhonetic(pending.text + boundary)
+      : convertAvroPhonetic(pending.text) + boundary
   const tr = closeHistory(view.state.tr)
     .insertText(replacement, pending.from, pending.to)
 
   tr.setSelection(
     TextSelection.create(tr.doc, pending.from + replacement.length),
   )
-  tr.setMeta(bengaliInputKey, { pending: null })
+  const periodCandidate = boundary === '.' && !isDecimal
+    ? {
+        from: pending.from,
+        to: pending.from + replacement.length,
+        text: pending.text,
+        rendered: replacement,
+        dots: 1,
+      }
+    : null
+  tr.setMeta(bengaliInputKey, { pending: periodCandidate })
   view.dispatch(tr)
+}
+
+function extendPeriodCandidate(view, candidate) {
+  const dots = candidate.dots + 1
+  const rendered = convertAvroPhonetic(
+    candidate.text + '.'.repeat(dots),
+  )
+  const tr = view.state.tr.insertText(
+    rendered,
+    candidate.from,
+    candidate.to,
+  )
+  const nextTo = candidate.from + rendered.length
+
+  tr.setSelection(TextSelection.create(tr.doc, nextTo))
+  tr.setMeta(bengaliInputKey, {
+    pending: dots < 3
+      ? {
+          ...candidate,
+          to: nextTo,
+          rendered,
+          dots,
+        }
+      : null,
+  })
+  view.dispatch(tr)
+}
+
+function matchesPeriodCandidate(state, candidate, from, to) {
+  return Boolean(
+    candidate?.rendered &&
+    state.selection.empty &&
+    state.selection.head === candidate.to &&
+    from === candidate.to &&
+    to === candidate.to &&
+    textInRange(state, candidate.from, candidate.to) === candidate.rendered,
+  )
 }
 
 export function createBengaliInputPlugin(options) {
@@ -132,12 +184,35 @@ export function createBengaliInputPlugin(options) {
         }
 
         const pending = bengaliInputKey.getState(view.state)
+        if (matchesPeriodCandidate(view.state, pending, from, to)) {
+          if (text === '.' && pending.dots < 3) {
+            extendPeriodCandidate(view, pending)
+            return true
+          }
+        }
+
         const canExtend = pendingMatchesSelection(
           view.state,
           pending,
           from,
           to,
         )
+
+        // Keep a period after digits in the pending buffer until the next
+        // character tells us whether it is a decimal point. A complete
+        // decimal is inserted verbatim by commitPending.
+        if (
+          text === '.' &&
+          canExtend &&
+          /^\d+$/u.test(pending.text)
+        ) {
+          insertAtSelection(view, text, {
+            from: pending.from,
+            to: from + text.length,
+            text: pending.text + text,
+          })
+          return true
+        }
 
         if (AVRO_INPUT.test(text)) {
           const nextPending = canExtend
@@ -161,6 +236,34 @@ export function createBengaliInputPlugin(options) {
           PUNCTUATION_BOUNDARY.test(text)
         ) {
           commitPending(view, pending, text)
+          return true
+        }
+
+        if (!pending && /^\.{1,3}$/u.test(text)) {
+          const before = view.state.doc.textBetween(
+            Math.max(0, from - 1),
+            from,
+          )
+          const after = view.state.doc.textBetween(
+            to,
+            Math.min(view.state.doc.content.size, to + 1),
+          )
+
+          if (text === '.' && /^\d$/u.test(before) && /^\d$/u.test(after)) {
+            return false
+          }
+
+          const converted = convertAvroPhonetic(text)
+          const periodCandidate = text === '.'
+            ? {
+                from,
+                to: from + converted.length,
+                text: '',
+                rendered: converted,
+                dots: 1,
+              }
+            : null
+          insertAtSelection(view, converted, periodCandidate)
           return true
         }
 
