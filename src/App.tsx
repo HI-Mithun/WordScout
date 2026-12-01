@@ -39,6 +39,15 @@ function App() {
   const [content, setContent] =
     useState('')
 
+  const [inputLanguage, setInputLanguage] =
+    useState<'english' | 'bengali'>('english')
+
+  const handleToggleInputLanguage = () => {
+    setInputLanguage((current) =>
+      current === 'english' ? 'bengali' : 'english',
+    )
+  }
+
   // const [documentId, setDocumentId] =
   // useState<string | null>(null)
 
@@ -569,6 +578,8 @@ if (storageError) {
       )}
       <Header
         wordCount={wordCount}
+        inputLanguage={inputLanguage}
+        onToggleInputLanguage={handleToggleInputLanguage}
         documents={documents}
         activeDocumentId={activeDocumentId}
         openDocumentIds={
@@ -598,6 +609,8 @@ if (storageError) {
             ref={editorRef}
             content={content}
             onChange={setContent}
+            inputLanguage={inputLanguage}
+            onToggleInputLanguage={handleToggleInputLanguage}
             selectedWord={selectedWord}
             currentOccurrence={
               currentOccurrence

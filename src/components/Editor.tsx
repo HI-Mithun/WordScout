@@ -4,6 +4,8 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useMemo,
+  useRef,
 } from 'react'
 import {
   EditorContent,
@@ -20,6 +22,7 @@ import {
   occurrenceHighlightKey,
   OccurrenceHighlight,
 } from '../editor/occurrenceHighlight'
+import { BengaliInput } from '../editor/bengaliInput.js'
 
 export interface EditorHandle { 
   focusOccurrence: (
@@ -30,6 +33,8 @@ export interface EditorHandle {
 interface EditorProps {
   content: string
   onChange: (content: string) => void
+  inputLanguage: 'english' | 'bengali'
+  onToggleInputLanguage: () => void
   selectedWord: string | null
   currentOccurrence: number
 }
@@ -41,11 +46,35 @@ const Editor = forwardRef<
   {
     content,
     onChange,
+    inputLanguage,
+    onToggleInputLanguage,
     selectedWord,
     currentOccurrence,
   },
   ref
 ) {
+  const inputLanguageRef = useRef(inputLanguage)
+  inputLanguageRef.current = inputLanguage
+
+  const onToggleInputLanguageRef =
+    useRef(onToggleInputLanguage)
+  onToggleInputLanguageRef.current =
+    onToggleInputLanguage
+
+  const extensions = useMemo(
+    () => [
+      StarterKit,
+      OccurrenceHighlight,
+      BengaliInput.configure({
+        isBengaliMode: () =>
+          inputLanguageRef.current === 'bengali',
+        onToggleLanguage: () =>
+          onToggleInputLanguageRef.current(),
+      }),
+    ],
+    [],
+  )
+
   function parseEditorContent(
   content: string
 ): string | JSONContent {
@@ -71,10 +100,7 @@ const Editor = forwardRef<
   return content
 }
   const editor = useEditor({
-    extensions: [
-      StarterKit,
-      OccurrenceHighlight,
-    ],
+    extensions,
 
     content:
       parseEditorContent(content),

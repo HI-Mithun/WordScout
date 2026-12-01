@@ -5,6 +5,8 @@ interface HeaderDocument {
 
 interface HeaderProps {
   wordCount: number
+  inputLanguage: 'english' | 'bengali'
+  onToggleInputLanguage: () => void
   documents: HeaderDocument[]
   openDocumentIds: string[]
   activeDocumentId: string | null
@@ -17,6 +19,8 @@ interface HeaderProps {
 
 function Header({
   wordCount,
+  inputLanguage,
+  onToggleInputLanguage,
   documents,
   openDocumentIds,
   activeDocumentId,
@@ -121,7 +125,23 @@ function Header({
         </button>
       </div>
 
-      <div className="shrink-0 px-6">
+      <div className="flex shrink-0 items-center gap-4 px-6">
+        <button
+          type="button"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={onToggleInputLanguage}
+          aria-pressed={inputLanguage === 'bengali'}
+          aria-label={
+            inputLanguage === 'english'
+              ? 'Switch to Bengali input'
+              : 'Switch to English input'
+          }
+          title="Toggle input language (Ctrl + Space)"
+          className="rounded px-2 py-1 text-sm text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
+        >
+          {inputLanguage === 'english' ? 'English' : 'বাংলা'}
+        </button>
+
         <span className="text-sm text-zinc-500">
           {wordCount.toLocaleString()} words
         </span>
